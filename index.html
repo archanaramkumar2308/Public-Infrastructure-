@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0"/>
+<meta name="theme-color" content="#070710"/>
+<title>CityPulse AI</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:#070710;color:#e8e8f0;font-family:'Inter',system-ui,sans-serif;min-height:100vh;max-width:480px;margin:0 auto;padding-bottom:80px}
+  @keyframes slideIn{from{opacity:0;transform:translateY(-12px)}to{opacity:1;transform:translateY(0)}}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:0.4}}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .header{padding:20px 20px 16px;position:sticky;top:0;background:#070710;z-index:10;border-bottom:1px solid #0f0f20}
+  .header-inner{display:flex;justify-content:space-between;align-items:center}
+  .logo{font-size:22px;font-weight:800;letter-spacing:-0.5px}
+  .logo span{color:#00f5a0}
+  .logo-sub{font-size:11px;color:#444;margin-top:2px}
+  .badge-critical{background:#FF2D2D15;border:1px solid #FF2D2D40;border-radius:20px;padding:4px 10px;font-size:11px;color:#FF2D2D;font-weight:700;animation:pulse 2s infinite}
+  .tabs{display:flex;padding:12px 20px;gap:8px}
+  .tab{flex:1;padding:9px 0;border-radius:8px;border:none;cursor:pointer;font-weight:600;font-size:13px;transition:all 0.2s}
+  .tab.active{background:#00f5a0;color:#000}
+  .tab.inactive{background:#0d0d1a;color:#555}
+  .content{padding:0 20px}
+  .card{background:#0d0d1a;border:1px solid #1a1a30;border-radius:10px;padding:14px 16px;margin-bottom:14px}
+  .label{font-size:11px;color:#555;font-weight:700;letter-spacing:0.5px;margin-bottom:8px}
+  input[type=text]{width:100%;background:#070710;border:1px solid #1a1a30;border-radius:8px;padding:10px 12px;color:#e8e8f0;font-size:14px;outline:none}
+  input[type=text]::placeholder{color:#333}
+  .upload-zone{border:2px dashed #252540;border-radius:12px;padding:36px 20px;text-align:center;cursor:pointer;background:#0a0a18;transition:all 0.2s;margin-bottom:14px}
+  .upload-zone:hover,.upload-zone.drag{border-color:#00f5a0;background:#00f5a010}
+  .upload-zone .icon{font-size:40px;margin-bottom:10px}
+  .upload-zone .title{font-size:15px;font-weight:600;color:#c0c0d8}
+  .upload-zone .sub{font-size:12px;color:#444;margin-top:6px;line-height:1.6}
+  .analyzing-overlay{position:relative;border-radius:10px;overflow:hidden;margin-bottom:14px}
+  .analyzing-overlay img{width:100%;display:block;opacity:0.35;filter:grayscale(0.4)}
+  .analyzing-text{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#07071080}
+  .analyzing-text .ai-text{font-size:14px;color:#00f5a0;font-weight:700;animation:pulse 1.5s infinite}
+  .analyzing-text .ai-sub{font-size:11px;color:#555;margin-top:8px}
+  .spinner{width:32px;height:32px;border:3px solid #1a1a30;border-top-color:#00f5a0;border-radius:50%;animation:spin 0.8s linear infinite;margin-bottom:12px}
+  .error-box{background:#FF2D2D10;border:1px solid #FF2D2D40;border-radius:8px;padding:12px 14px;color:#FF6B6B;font-size:13px;margin-bottom:14px}
+  .how-it-works{background:#0a0a18;border:1px solid #1a1a30;border-radius:10px;padding:14px 16px}
+  .step{display:flex;gap:10px;margin-bottom:10px;align-items:flex-start}
+  .step-icon{font-size:18px;flex-shrink:0}
+  .step-text{font-size:12px;color:#666;line-height:1.5}
+  .stats-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:14px}
+  .stat-box{background:#0d0d1a;border:1px solid #1a1a30;border-radius:10px;padding:14px 10px;text-align:center}
+  .stat-val{font-size:26px;font-weight:800;font-family:monospace}
+  .stat-label{font-size:10px;color:#555;margin-top:3px}
+  .health-wrap{display:flex;align-items:center;gap:8px}
+  .health-track{flex:1;height:6px;background:#1a1a2e;border-radius:3px;overflow:hidden}
+  .health-fill{height:100%;border-radius:3px;transition:width 1s ease}
+  .health-num{font-size:13px;font-weight:700;min-width:28px;font-family:monospace}
+  .priority-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+  .priority-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+  .priority-name{font-size:12px;color:#888;margin-left:8px}
+  .priority-count{font-size:13px;font-weight:700}
+  .report-card{background:#0d0d1a;border-radius:10px;padding:14px 16px;margin-bottom:10px;position:relative;overflow:hidden;animation:slideIn 0.4s ease}
+  .report-card .new-badge{position:absolute;top:8px;right:8px;background:#00f5a0;color:#000;font-size:10px;font-weight:800;padding:2px 7px;border-radius:20px}
+  .report-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px}
+  .report-type{font-size:14px;font-weight:700;color:#e8e8f0;text-transform:capitalize}
+  .report-loc{font-size:11px;color:#555;margin-top:2px}
+  .priority-badge{font-size:10px;font-weight:800;padding:3px 8px;border-radius:20px;letter-spacing:1px;white-space:nowrap}
+  .report-reasoning{font-size:12px;color:#888;margin-bottom:10px;line-height:1.5}
+  .report-metrics{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+  .metric-box{background:#131320;border-radius:6px;padding:8px 10px}
+  .metric-label{font-size:10px;color:#555;margin-bottom:3px}
+  .metric-val{font-size:20px;font-weight:800;font-family:monospace}
+  .metric-unit{font-size:11px;color:#555}
+  .health-section{background:#131320;border-radius:6px;padding:10px 12px}
+  .health-header{display:flex;justify-content:space-between;margin-bottom:5px}
+  .health-title{font-size:10px;color:#555}
+  .health-forecast{font-size:10px;color:#444}
+  .report-time{font-size:10px;color:#333;margin-top:8px;text-align:right}
+  .footer{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;background:#070710;border-top:1px solid #0f0f20;padding:10px 20px;text-align:center}
+  .footer-text{font-size:11px;color:#1e1e35}
+  #preview-img{display:none}
+  .section-title{font-size:11px;color:#555;font-weight:700;letter-spacing:1px;margin-bottom:10px}
+</style>
+</head>
+<body>
+<div class="header">
+  <div class="header-inner">
+    <div>
+      <div class="logo"><span>City</span>Pulse <span style="font-size:12px;font-weight:500;color:#444;letter-spacing:1px">AI</span></div>
+      <div class="logo-sub">Smart Civic Maintenance</div>
+    </div>
+    <div id="critical-badge" class="badge-critical" style="display:none">🚨 <span id="critical-count">0</span> Critical</div>
+  </div>
+</div>
+<div class="tabs">
+  <button class="tab active" id="tab-report" onclick="switchTab('report')">📸 Report Issue</button>
+  <button class="tab inactive" id="tab-dashboard" onclick="switchTab('dashboard')">📊 Dashboard</button>
+</div>
+<div class="content" id="view-report">
+  <div class="card">
+    <div class="label">LOCATION (optional)</div>
+    <input type="text" id="location-input" placeholder="e.g. Anna Salai near bus stop, Chennai"/>
+  </div>
+  <div class="upload-zone" id="upload-zone" onclick="document.getElementById('file-input').click()" ondragover="event.preventDefault();this.classList.add('drag')" ondragleave="this.classList.remove('drag')" ondrop="handleDrop(event)">
+    <div class="icon">📸</div>
+    <div class="title">Tap to photograph or upload</div>
+    <div class="sub">Pothole · Streetlight · Garbage<br>Crack · Manhole · Bus Stop</div>
+  </div>
+  <input type="file" id="file-input" accept="image/*" capture="environment" style="display:none" onchange="handleFile(this.files[0])"/>
+  <div id="error-box" class="error-box" style="display:none"></div>
+  <div id="analyzing-box" class="analyzing-overlay" style="display:none">
+    <img id="preview-img" src="" alt="preview"/>
+    <div class="analyzing-text">
+      <div class="spinner"></div>
+      <div class="ai-text">🤖 AI Analyzing Infrastructure...</div>
+      <div class="ai-sub">Detecting issue · Measuring severity · Scoring</div>
+    </div>
+  </div>
+  <div class="how-it-works">
+    <div class="label">HOW IT WORKS</div>
+    <div class="step"><span class="step-icon">📸</span><span class="step-text">Photograph any public infrastructure damage</span></div>
+    <div class="step"><span class="step-icon">🤖</span><span class="step-text">Claude Vision AI identifies the issue type automatically</span></div>
+    <div class="step"><span class="step-icon">📊</span><span class="step-text">Severity + Health Score calculated instantly</span></div>
+    <div class="step"><span class="step-icon">🏛️</span><span class="step-text">Officials see ranked repair priority in real time</span></div>
+  </div>
+</div>
+<div class="content" id="view-dashboard" style="display:none">
+  <div class="stats-grid">
+    <div class="stat-box"><div class="stat-val" id="stat-total" style="color:#00f5a0">4</div><div class="stat-label">ISSUES</div></div>
+    <div class="stat-box"><div class="stat-val" id="stat-critical" style="color:#FF2D2D">2</div><div class="stat-label">CRITICAL</div></div>
+    <div class="stat-box"><div class="stat-val" id="stat-health" style="color:#FF8C00">36</div><div class="stat-label">AVG HEALTH</div></div>
+  </div>
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;margin-bottom:8px">
+      <span class="label" style="margin:0">CITY HEALTH INDEX</span>
+      <span style="font-size:11px;color:#333">Post-monsoon: <span id="forecast-score" style="color:#FF8C00">21</span></span>
+    </div>
+    <div class="health-wrap">
+      <div class="health-track"><div class="health-fill" id="city-health-fill" style="width:36%;background:#FF8C00"></div></div>
+      <div class="health-num" id="city-health-num" style="color:#FF8C00">36</div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="label">REPAIR PRIORITY QUEUE</div>
+    <div class="priority-row"><div style="display:flex;align-items:center"><div class="priority-dot" style="background:#FF2D2D"></div><span class="priority-name">🚨 CRITICAL</span></div><span class="priority-count" id="p-critical" style="color:#FF2D2D">2</span></div>
+    <div class="priority-row"><div style="display:flex;align-items:center"><div class="priority-dot" style="background:#FF8C00"></div><span class="priority-name">⚠️ HIGH</span></div><span class="priority-count" id="p-high" style="color:#FF8C00">0</span></div>
+    <div class="priority-row"><div style="display:flex;align-items:center"><div class="priority-dot" style="background:#F5C518"></div><span class="priority-name">🔶 MEDIUM</span></div><span class="priority-count" id="p-medium" style="color:#F5C518">1</span></div>
+    <div class="priority-row" style="margin-bottom:0"><div style="display:flex;align-items:center"><div class="priority-dot" style="background:#4CAF50"></div><span class="priority-name">✅ LOW</span></div><span class="priority-count" id="p-low" style="color:#4CAF50">1</span></div>
+  </div>
+  <div class="section-title">ISSUES — SORTED BY URGENCY</div>
+  <div id="reports-list"></div>
+</div>
+<div class="footer"><div class="footer-text">CityPulse AI · Powered by Claude Vision · IEEE Hackathon 2025</div></div>
+<script>
+const PRIORITY_CONFIG={critical:{color:"#FF2D2D",bg:"#FF2D2D15",label:"CRITICAL",icon:"🚨"},high:{color:"#FF8C00",bg:"#FF8C0015",label:"HIGH",icon:"⚠️"},medium:{color:"#F5C518",bg:"#F5C51815",label:"MEDIUM",icon:"🔶"},low:{color:"#4CAF50",bg:"#4CAF5015",label:"LOW",icon:"✅"}};
+const ISSUE_ICONS={pothole:"🕳️",streetlight:"💡",garbage:"🗑️",crack:"🧱",manhole:"⚠️",bus_stop:"🚌",other:"📍"};
+let reports=[{id:1,issue_type:"pothole",severity:9,priority:"critical",confidence:97,location:"Anna Salai, Chennai",reasoning:"Large pothole covering 60% of lane width, estimated 15cm depth",health_score:18,timestamp:"2 hrs ago",predictedScore:8,isNew:false},{id:2,issue_type:"manhole",severity:10,priority:"critical",confidence:99,location:"T Nagar, Chennai",reasoning:"Open manhole with no cover, immediate danger to pedestrians",health_score:5,timestamp:"4 hrs ago",predictedScore:5,isNew:false},{id:3,issue_type:"streetlight",severity:6,priority:"medium",confidence:91,location:"Adyar, Chennai",reasoning:"Streetlight pole leaning at angle, bulb damaged",health_score:52,timestamp:"1 day ago",predictedScore:45,isNew:false},{id:4,issue_type:"garbage",severity:4,priority:"low",confidence:88,location:"Velachery, Chennai",reasoning:"Overflowing bin near bus stop, moderate accumulation",health_score:68,timestamp:"3 hrs ago",predictedScore:55,isNew:false}];
+function switchTab(tab){document.getElementById('view-report').style.display=tab==='report'?'block':'none';document.getElementById('view-dashboard').style.display=tab==='dashboard'?'block':'none';document.getElementById('tab-report').className='tab '+(tab==='report'?'active':'inactive');document.getElementById('tab-dashboard').className='tab '+(tab==='dashboard'?'active':'inactive');if(tab==='dashboard')renderDashboard();}
+function renderDashboard(){const sorted=[...reports].sort((a,b)=>a.health_score-b.health_score);const critical=reports.filter(r=>r.priority==='critical').length;const high=reports.filter(r=>r.priority==='high').length;const medium=reports.filter(r=>r.priority==='medium').length;const low=reports.filter(r=>r.priority==='low').length;const avg=Math.round(reports.reduce((s,r)=>s+r.health_score,0)/reports.length);const healthColor=avg<30?'#FF2D2D':avg<60?'#FF8C00':'#4CAF50';document.getElementById('stat-total').textContent=reports.length;document.getElementById('stat-critical').textContent=critical;document.getElementById('stat-health').textContent=avg;document.getElementById('stat-health').style.color=healthColor;document.getElementById('city-health-fill').style.width=avg+'%';document.getElementById('city-health-fill').style.background=healthColor;document.getElementById('city-health-num').textContent=avg;document.getElementById('city-health-num').style.color=healthColor;document.getElementById('forecast-score').textContent=Math.max(0,avg-15);document.getElementById('p-critical').textContent=critical;document.getElementById('p-high').textContent=high;document.getElementById('p-medium').textContent=medium;document.getElementById('p-low').textContent=low;const criticalBadge=document.getElementById('critical-badge');if(critical>0){criticalBadge.style.display='block';document.getElementById('critical-count').textContent=critical;}else{criticalBadge.style.display='none';}const list=document.getElementById('reports-list');list.innerHTML=sorted.map(r=>{const pc=PRIORITY_CONFIG[r.priority]||PRIORITY_CONFIG.low;const icon=ISSUE_ICONS[r.issue_type]||'📍';const hColor=r.health_score<30?'#FF2D2D':r.health_score<60?'#FF8C00':'#4CAF50';return`<div class="report-card" style="border:1px solid ${pc.color}30;border-left:3px solid ${pc.color}">${r.isNew?'<div class="new-badge">NEW</div>':''}<div class="report-header"><div style="display:flex;align-items:center;gap:8px"><span style="font-size:22px">${icon}</span><div><div class="report-type">${r.issue_type.replace('_',' ')}</div><div class="report-loc">📍 ${r.location}</div></div></div><span class="priority-badge" style="color:${pc.color};background:${pc.bg}">${pc.icon} ${pc.label}</span></div><div class="report-reasoning">${r.reasoning}</div><div class="report-metrics"><div class="metric-box"><div class="metric-label">SEVERITY</div><div class="metric-val" style="color:${pc.color}">${r.severity}<span class="metric-unit">/10</span></div></div><div class="metric-box"><div class="metric-label">AI CONFIDENCE</div><div class="metric-val" style="color:#00f5a0">${r.confidence}<span class="metric-unit">%</span></div></div></div><div class="health-section"><div class="health-header"><span class="health-title">HEALTH SCORE</span><span class="health-forecast">After monsoon: <span style="color:#FF8C00">${r.predictedScore}</span></span></div><div class="health-wrap"><div class="health-track"><div class="health-fill" style="width:${r.health_score}%;background:${hColor}"></div></div><div class="health-num" style="color:${hColor}">${r.health_score}</div></div></div><div class="report-time">${r.timestamp}</div></div>`;}).join('');}
+function handleDrop(e){e.preventDefault();document.getElementById('upload-zone').classList.remove('drag');const file=e.dataTransfer.files[0];if(file&&file.type.startsWith('image/'))handleFile(file);}
+function handleFile(file){if(!file)return;const reader=new FileReader();reader.onload=function(e){const img=document.getElementById('preview-img');img.src=e.target.result;img.style.display='block';document.getElementById('analyzing-box').style.display='block';document.getElementById('upload-zone').style.display='none';document.getElementById('error-box').style.display='none';analyzeImage(file,e.target.result.split(',')[1]);};reader.readAsDataURL(file);}
+async function analyzeImage(file,base64){const location=document.getElementById('location-input').value||'Location not specified';try{const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-6',max_tokens:1000,messages:[{role:'user',content:[{type:'image',source:{type:'base64',media_type:file.type||'image/jpeg',data:base64}},{type:'text',text:'You are a civic infrastructure AI inspector. Analyze this photo. Return ONLY valid JSON no markdown: {"issue_type":"pothole|streetlight|garbage|crack|manhole|bus_stop|other","confidence":0-100,"severity":1-10,"reasoning":"one sentence","priority":"critical|high|medium|low","health_score":0-100}. Health score=100-(severity*10). Priority: critical=9-10,high=7-8,medium=4-6,low=1-3.'}]}]})});const data=await res.json();const text=(data.content||[]).map(i=>i.text||'').join('');const clean=text.replace(/```json|```/g,'').trim();const result=JSON.parse(clean);const newReport={id:Date.now(),...result,location,timestamp:'Just now',predictedScore:Math.max(0,result.health_score-Math.floor(Math.random()*20+10)),isNew:true};reports.unshift(newReport);setTimeout(()=>{newReport.isNew=false;},4000);document.getElementById('analyzing-box').style.display='none';document.getElementById('upload-zone').style.display='block';document.getElementById('preview-img').style.display='none';document.getElementById('location-input').value='';switchTab('dashboard');}catch(err){document.getElementById('analyzing-box').style.display='none';document.getElementById('upload-zone').style.display='block';document.getElementById('preview-img').style.display='none';const eb=document.getElementById('error-box');eb.style.display='block';eb.textContent='Could not analyze image. Please try again.';}}
+renderDashboard();
+</script>
+</body>
+</html>
